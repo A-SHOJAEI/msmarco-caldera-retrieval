@@ -1,0 +1,58 @@
+project:
+  name: msmarco-caldera-retrieval
+  seed: 1337
+  deterministic: true
+  artifacts_dir: artifacts
+
+dataset:
+  mode: msmarco
+  raw_dir: data/raw
+  processed_dir: data/processed
+  limits:
+    train_triples: 5000
+    dev_queries: 500
+
+model:
+  encoder:
+    type: transformer
+    model_name: sentence-transformers/all-MiniLM-L6-v2
+    max_length: 64
+    embedding_dim: 128
+    dropout: 0.1
+    freeze_backbone: false
+  training:
+    device: auto
+    batch_size: 16
+    num_workers: 0
+    lr: 0.00002
+    weight_decay: 0.0001
+    dual_epochs: 1
+    reranker_epochs: 1
+    candidate_k: 50
+    rerank_k: 20
+  curriculum:
+    stages:
+      - name: easy
+        epochs: 1
+        hard_negative_fraction: 0.0
+      - name: hard
+        epochs: 1
+        hard_negative_fraction: 0.9
+  calibration:
+    enabled: true
+    weight: 0.25
+
+evaluation:
+  top_k: 10
+  recall_k: 100
+  ece_bins: 10
+  bootstrap_samples: 300
+
+experiments:
+  run:
+    - bm25
+    - dual_encoder_baseline
+    - caldera_full
+    - ablation_no_curriculum
+    - ablation_cls_dot
+    - ablation_no_calibration
